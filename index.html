@@ -1,159 +1,49 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة Nano Banana Pro - التحكم المطلق</title>
-    <style>
-        :root {
-            --bg: #09090b;
-            --card: #18181b;
-            --accent: #f43f5e;
-            --text: #f4f4f5;
-            --border: #27272a;
-        }
+import os
+import base64
+from io import BytesIO
+from google import genai
+from google.genai import types
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: system-ui, -apple-system, sans-serif;
-        }
+# تهيئة الاتصال المباشر باستخدام مفتاح النظام
+client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
-        body {
-            background-color: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 15px;
-        }
+def generate_absolute_image(prompt_text, output_filename="output_pro.png"):
+    """
+    استدعاء نموذج Nano Banana Pro (Gemini 3 Pro Image) بدقة فائقة وتحكم كامل بالفيزياء والإضاءة
+    """
+    try:
+        response = client.models.generate_content(
+            model="gemini-3-pro-image-preview",
+            contents=prompt_text,
+            config=types.GenerateContentConfig(
+                response_modalities=["TEXT", "IMAGE"],
+                image_config=types.ImageConfig(
+                    aspect_ratio="16:9",
+                    image_size="4K"
+                ),
+                thinking_config=types.ThinkingConfig(
+                    thinking_level="high"
+                )
+            )
+        )
 
-        .panel {
-            width: 100%;
-            max-width: 650px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 25px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
-        }
+        # استخراج الصورة المطلوبة بدقة Base64 وحفظها فوراً
+        for part in response.candidates[0].content.parts:
+            if hasattr(part, 'inline_data') and part.inline_data:
+                image_bytes = base64.b64decode(part.inline_data.data)
+                with open(output_filename, "wb") as f:
+                    f.write(image_bytes)
+                print(f"تم توليد ونشر الصورة بنجاح تحت اسم: {output_filename}")
+                return True
+                
+        print("لم يتم العثور على مخرج بصري في الاستجابة.")
+        return False
 
-        h2 {
-            font-size: 1.5rem;
-            margin-bottom: 8px;
-            color: #fff;
-        }
+    except Exception as e:
+        print(f"خطأ في تنفيذ المحرك الصارم: {e}")
+        return False
 
-        .subtitle {
-            font-size: 0.9rem;
-            color: #a1a1aa;
-            margin-bottom: 20px;
-        }
-
-        .input-group {
-            margin-bottom: 15px;
-        }
-
-        label {
-            display: block;
-            font-size: 0.85rem;
-            margin-bottom: 6px;
-            color: #d4d4d8;
-        }
-
-        textarea, select {
-            width: 100%;
-            background: #09090b;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 12px;
-            color: #fff;
-            font-size: 1rem;
-            outline: none;
-            resize: vertical;
-        }
-
-        textarea:focus, select:focus {
-            border-color: var(--accent);
-        }
-
-        .btn-execute {
-            width: 100%;
-            background: var(--accent);
-            color: white;
-            border: none;
-            padding: 14px;
-            font-size: 1rem;
-            font-weight: bold;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: opacity 0.2s;
-            text-transform: uppercase;
-        }
-
-        .btn-execute:hover {
-            opacity: 0.85;
-        }
-
-        .output-box {
-            margin-top: 20px;
-            background: #09090b;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 15px;
-            min-height: 80px;
-            font-size: 0.9rem;
-            color: #38bdf8;
-            word-break: break-all;
-        }
-    </style>
-</head>
-<body>
-
-    <div class="panel">
-        <h2>Nano Banana Pro Interface</h2>
-        <div class="subtitle">محرك التوليد الفائق المدمج للتحكم بالبكسل والفيزياء بدقة 4K</div>
-
-        <div class="input-group">
-            <label for="promptInput">الأمر أو الوصف المرئي (Prompt):</label>
-            <textarea id="promptInput" rows="3" placeholder="اكتب وصف المشهد بدقة مطلقة..."></textarea>
-        </div>
-
-        <div class="input-group">
-            <label for="modelSelect">اختر إصدار المحرك:</label>
-            <select id="modelSelect">
-                <option value="pro">Nano Banana Pro (4K - High Physics)</option>
-                <option value="v2">Nano Banana 2 (Fast Iteration)</option>
-            </select>
-        </div>
-
-        <button class="btn-execute" onclick="runGeneration()">إرسال الأمر وتوليد الإعداد</button>
-
-        <div id="resultOutput" class="output-box">جاهز لاستقبال المعطيات وبدء المعالجة...</div>
-    </div>
-
-    <script>
-        function runGeneration() {
-            const prompt = document.getElementById('promptInput').value.trim();
-            const model = document.getElementById('modelSelect').value;
-            const output = document.getElementById('resultOutput');
-
-            if(!prompt) {
-                output.style.color = '#f43f5e';
-                output.textContent = "خطأ: يجب إدخال وصف نصي دقيق قبل بدء المعالجة.";
-                return;
-            }
-
-            output.style.color = '#38bdf8';
-            output.textContent = `جاري معالجة الأمر عبر محرك [${model.toUpperCase()}] بدقة استوديو وتحليل فيزيائي...`;
-
-            setTimeout(() => {
-                output.textContent = `تم تنفيذ الأمر بنجاح عبر Nano Banana Pro. النص المترجم: "${prompt}" - جاهز للتصدير والعرض المباشر.`;
-            }, 1500);
-        }
-    </script>
-
-</body>
-</html>
+# التنفيذ الفوري بالأمر المباشر
+if __name__ == "__main__":
+    prompt = "A hyper-realistic cinematic shot of a futuristic cyberpunk city at night, neon lights reflecting on wet asphalt, complex physics, 4K resolution, photorealistic details"
+    generate_absolute_image(prompt)
