@@ -3,41 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة الذكاء الاصطناعي الحر</title>
+    <title>استوديو التوليد الخارق - AI Art Studio</title>
     <style>
-        body { background: #0b0f19; color: #f8fafc; font-family: sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
-        .container { width: 100%; max-width: 600px; background: #1e293b; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
-        h2 { text-align: center; color: #38bdf8; }
-        textarea { width: 100%; height: 120px; padding: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; resize: none; margin-bottom: 12px; }
-        button { width: 100%; padding: 12px; background: #0284c7; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: bold; }
-        button:hover { background: #0ea5e9; }
-        .output { margin-top: 20px; padding: 15px; background: #0f172a; border-radius: 8px; text-align: center; border: 1px solid #334155; }
-        img { max-width: 100%; border-radius: 8px; margin-top: 10px; }
+        body { background: #05070a; color: #e2e8f0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 750px; background: #111827; padding: 30px; border-radius: 16px; box-shadow: 0 8px 35px rgba(0,0,0,0.7); border: 1px solid #1f2937; }
+        h2 { text-align: center; color: #38bdf8; margin-bottom: 25px; font-weight: 800; letter-spacing: -1px; }
+        label { display: block; margin-bottom: 10px; color: #94a3b8; font-size: 14px; font-weight: 600; }
+        textarea { width: 100%; height: 130px; padding: 15px; border-radius: 10px; border: 2px solid #374151; background: #0f172a; color: #fff; font-size: 16px; box-sizing: border-box; resize: none; margin-bottom: 20px; transition: border-color 0.3s; }
+        textarea:focus { border-color: #38bdf8; outline: none; }
+        .controls-row { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+        .control-group { flex: 1; min-width: 200px; }
+        select { width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #374151; background: #0f172a; color: #fff; font-size: 15px; cursor: pointer; }
+        button { width: 100%; padding: 16px; background: linear-gradient(to right, #0284c7, #0369a1); color: #fff; border: none; border-radius: 10px; font-size: 18px; cursor: pointer; font-weight: bold; transition: transform 0.1s, background 0.2s; box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4); }
+        button:hover { background: linear-gradient(to right, #0ea5e9, #0284c7); }
+        button:active { transform: scale(0.98); }
+        .output { margin-top: 30px; text-align: center; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed #374151; border-radius: 12px; padding: 20px; background: #0f172a; }
+        img { max-width: 100%; max-height: 600px; border-radius: 12px; box-shadow: 0 6px 25px rgba(0,0,0,0.6); display: none; }
+        .loading-text { color: #38bdf8; font-size: 16px; display: none; }
+        .error-text { color: #ef4444; font-size: 16px; display: none; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>منصة الذكاء الاصطناعي المباشر</h2>
-        <textarea id="promptInput" placeholder="اكتب أمرك أو فكرتك هنا بكل حرية..."></textarea>
-        <button onclick="processAI()">انفر زر</button>
-        <div class="output" id="outputArea">النتيجة تظهر هنا...</div>
+        <h2>استوديو التوليد الخارق v.1</h2>
+
+        <label for="promptInput">اكتب وصف الصورة بدقة وعمق (باللغة الإنجليزية لأفضل النتائج):</label>
+        <textarea id="promptInput" placeholder="مثال: Cinematic wide shot, an ancient cybernetic warrior standing in neon-lit futuristic ruins, intricate details, photorealistic, 8k..."></textarea>
+
+        <div class="controls-row">
+            <div class="control-group">
+                <label for="modelSelect">اختر النموذج الأقوى:</label>
+                <select id="modelSelect">
+                    <option value="flux">Flux.1-Dev (الأقوى واقعياً وفنياً حالياً)</option>
+                    <option value="sdxl">Stable Diffusion XL (موثوق ومتعدد الاستخدامات)</option>
+                    <option value="turbo">SDXL Turbo (سريع جداً)</option>
+                </select>
+            </div>
+        </div>
+
+        <button onclick="generateAIImage()">إنشاء الصورة الآن</button>
+
+        <div class="output" id="outputArea">
+            <p class="loading-text" id="loadingText">جاري ابتكار الصورة ومعالجتها عبر النماذج الفائقة، يرجى الانتظار بضع ثوانٍ...</p>
+            <p class="error-text" id="errorText">حدث خطأ أثناء التوليد، جرب وصفاً آخر أو نموذجاً مختلفاً.</p>
+            <img src="" alt="Generated Image" id="generatedImage">
+        </div>
     </div>
 
     <script>
-        function processAI() {
+        function generateAIImage() {
             const prompt = document.getElementById('promptInput').value;
+            const model = document.getElementById('modelSelect').value;
             const outputArea = document.getElementById('outputArea');
-            
+            const loadingText = document.getElementById('loadingText');
+            const errorText = document.getElementById('errorText');
+            const generatedImage = document.getElementById('generatedImage');
+
             if(!prompt.trim()) {
-                outputArea.innerHTML = "<span style='color: #ef4444;'>الرجاء كتابة شيء في الحقل الداخلي.</span>";
+                errorText.innerText = "الرجاء كتابة وصف الصورة أولاً!";
+                errorText.style.display = "block";
+                generatedImage.style.display = "none";
+                loadingText.style.display = "none";
                 return;
             }
 
-            outputArea.innerHTML = "جاري توليد الصورة وتجهيز الرد...";
-            const encoded = encodeURIComponent(prompt);
-            const imageUrl = `https://image.pollinations.ai/prompt/${encoded}?width=1024&height=1024&nologo=true`;
+            // إظهار حالة التحميل وإخفاء الصورة السابقة
+            loadingText.style.display = "block";
+            generatedImage.style.display = "none";
+            errorText.style.display = "none";
+            generatedImage.src = ""; // مسح الصورة القديمة فوراً
+
+            // بناء الرابط بناءً على النموذج المختار بدقة عالية
+            const encodedPrompt = encodeURIComponent(prompt);
+            const seed = Math.floor(Math.random() * 1000000);
+            let imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=1366&height=768&nologo=true&seed=${seed}`;
             
-            outputArea.innerHTML = `<p style="color: #22c55e;">تم توليد المحتوى بنجاح:</p><img src="${imageUrl}" alt="AI Generated Image">`;
+            if (model === 'flux') {
+                 imageUrl += '&model=flux'; // استخدام موديل Flux.1 الأقوى
+            } else if (model === 'sdxl') {
+                imageUrl += '&model=sdxl'; // استخدام SDXL
+            } else if (model === 'turbo') {
+                imageUrl += '&model=sdxl-turbo'; // استخدام Turbo
+            }
+
+            // تحميل الصورة
+            const img = new Image();
+            img.src = imageUrl;
+            img.onload = () => {
+                generatedImage.src = imageUrl;
+                generatedImage.style.display = "block";
+                loadingText.style.display = "none";
+            };
+            img.onerror = () => {
+                errorText.style.display = "block";
+                loadingText.style.display = "none";
+            };
         }
     </script>
 </body>
